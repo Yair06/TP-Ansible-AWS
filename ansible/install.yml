@@ -1,0 +1,41 @@
+---
+- hosts: all
+  become: yes
+  tasks:
+    - name: Detect the distribution
+      command: cat /etc/os-release
+      register: os_release
+
+    - name: Install Docker on Debian/Ubuntu
+      when: "'ID=ubuntu' in os_release.stdout or 'ID=debian' in os_release.stdout"
+      apt:
+        update_cache: yes
+        name: docker.io
+        state: present
+
+    - name: S'assurer que Docker est démarré
+      service:
+        name: docker
+        state: started
+        enabled: yes
+        
+    - name: Installer docker-compose depuis GitHub binary
+      shell: |
+        curl -L "https://github.com/docker/compose/releases/latest/download/docker-compose-$(uname -s | tr '[:upper:]' '[:lower:]')-$(uname -m)" -o /usr/local/bin/docker-compose
+        chmod +x /usr/local/bin/docker-compose
+      args:
+        creates: /usr/local/bin/docker-compose
+
+    - name: Create user serveurweb
+      user:
+        name: serveurweb
+        state: present
+        create_home: yes
+        shell: /bin/bash
+        password: "$1$ujG9K9X.$bU9O83Z2F1R7gL8mZpQKn." # Le hash du mot de passe : MonSuperPassword77
+
+    - name: Add user serveurweb to docker group
+      user:
+        name: serveurweb
+        groups: docker
+        append: yes

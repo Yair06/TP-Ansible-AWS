@@ -1,0 +1,24 @@
+---
+- hosts: localhost
+  gather_facts: no
+  vars:
+    ami_id: "ami-05826109311acf13e" # ID de l'AMI Debian 12 ou Ubuntu selon ta région
+    instance_type: "t2.micro"
+    region: "us-east-1"
+    key_name: "aws-ec2-key" # Le nom de ta paire de clés sur AWS
+  tasks:
+    - name: Création de l'instance EC2 sur AWS
+      amazon.aws.ec2_instance:
+        name: "Mon_Serveur_Ansible"
+        key_name: "{{ key_name }}"
+        instance_type: "{{ instance_type }}"
+        image_id: "{{ ami_id }}"
+        region: "{{ region }}"
+        security_group: "default"
+        network:
+          assign_public_ip: yes
+      register: ec2
+
+    - name: Afficher l'IP publique de la nouvelle instance
+      debug:
+        msg: "L'instance a été créée avec l'IP : {{ ec2.instances[0].public_ip }}"

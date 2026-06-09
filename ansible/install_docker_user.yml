@@ -1,0 +1,38 @@
+---
+- hosts: all
+  become: yes
+  tasks:
+    - name: Détecter la distribution (Debian/Ubuntu)
+      command: cat /etc/os-release
+      register: os_release
+
+    - name: Installer Docker et Python3
+      when: "'ID=ubuntu' in os_release.stdout or 'ID=debian' in os_release.stdout"
+      apt:
+        update_cache: yes
+        name:
+          - docker.io
+          - python3
+          - python3-pip
+        state: present
+
+    - name: S'assurer que le service Docker est démarré
+      service:
+        name: docker
+        state: started
+        enabled: yes
+
+    - name: Créer l'utilisateur 'serveurweb'
+      user:
+        name: serveurweb
+        state: present
+        create_home: yes
+        shell: /bin/bash
+        password: "$1$ujG9K9X.$bU9O83Z2F1R7gL8mZpQKn." # Mdp: MonSuperPassword77
+        update_password: always
+
+    - name: Ajouter l'utilisateur 'serveurweb' au groupe 'docker' (Donner les droits)
+      user:
+        name: serveurweb
+        groups: docker
+        append: yes

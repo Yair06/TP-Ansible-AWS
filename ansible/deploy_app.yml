@@ -1,0 +1,25 @@
+---
+- hosts: all
+  become: yes
+  tasks:
+    - name: Ensure destination directory exists
+      file:
+        path: /home/serveurweb/myapp
+        state: directory
+        owner: serveurweb
+        group: serveurweb
+
+    - name: Copy application files
+      copy:
+        src: ../
+        dest: /home/serveurweb/myapp/
+        owner: serveurweb
+        group: serveurweb
+
+    - name: Build Docker image for Node.js
+      command: docker build -t mynodeapp /home/serveurweb/myapp
+      args:
+        chdir: /home/serveurweb/myapp
+
+    - name: Run Docker container for Node.js
+      command: docker run -d -p 3000:3000 mynodeapp
